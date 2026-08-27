@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scout AI — Football Intelligence Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⚽</span>
+        <span class="logo-text">SCOUT<span class="logo-accent">AI</span></span>
+        <span class="logo-tag">INTELLIGENCE PLATFORM</span>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="scout">Scout</button>
+        <button class="nav-btn" data-view="rankings">Rankings</button>
+        <button class="nav-btn" data-view="compare">Compare</button>
+        <button class="nav-btn" data-view="analysis">Analysis</button>
+      </nav>
+      <div class="header-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">No data loaded</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <main class="main">
+
+    <!-- ── LEFT SIDEBAR ── -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h3 class="sidebar-title">Competition</h3>
+        <select class="select" id="competitionSelect">
+          <option value="">Select competition...</option>
+        </select>
+        <button class="btn btn-primary" id="loadBtn">
+          <span class="btn-icon">▶</span> Load Data
+        </button>
+        <div class="load-progress" id="loadProgress" style="display:none">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <span class="progress-text" id="progressText">Loading...</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="playerSection" style="display:none">
+        <h3 class="sidebar-title">Player Search</h3>
+        <input type="text" class="input" id="playerSearch" placeholder="Search player..." />
+        <div class="player-list" id="playerList"></div>
+      </div>
+
+      <div class="sidebar-section" id="positionFilterSection" style="display:none">
+        <h3 class="sidebar-title">Position Filter</h3>
+        <div class="position-filters">
+          <button class="pos-btn active" data-pos="All">All</button>
+          <button class="pos-btn" data-pos="Forward">FWD</button>
+          <button class="pos-btn" data-pos="Midfielder">MID</button>
+          <button class="pos-btn" data-pos="Defender">DEF</button>
+          <button class="pos-btn" data-pos="Goalkeeper">GK</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section methodology-box">
+        <h3 class="sidebar-title">Methodology</h3>
+        <ul class="method-list">
+          <li><span class="method-num">01</span> PlayeRank weighted KPIs</li>
+          <li><span class="method-num">02</span> Percentile ranking by position</li>
+          <li><span class="method-num">03</span> Cosine similarity profiles</li>
+          <li><span class="method-num">04</span> LLM narrative reports</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- ── CONTENT AREA ── -->
+    <section class="content">
+
+      <!-- SCOUT VIEW -->
+      <div class="view active" id="view-scout">
+        <div class="view-header">
+          <h1 class="view-title">Player Scout</h1>
+          <p class="view-subtitle">Select a player to generate an AI-powered scouting profile</p>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-pitch">
+            <div class="pitch-graphic">
+              <div class="pitch-center-circle"></div>
+              <div class="pitch-line-h"></div>
+              <div class="pitch-line-v"></div>
+            </div>
+          </div>
+          <h2>Load a competition to begin scouting</h2>
+          <p>Choose a StatsBomb dataset from the sidebar to access player data</p>
+        </div>
+
+        <!-- Player profile (hidden until loaded) -->
+        <div class="player-profile" id="playerProfile" style="display:none">
+
+          <!-- Profile header -->
+          <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">?</div>
+            <div class="profile-info">
+              <h2 class="profile-name" id="profileName">—</h2>
+              <div class="profile-meta">
+                <span class="profile-team" id="profileTeam">—</span>
+                <span class="profile-pos" id="profilePos">—</span>
+                <span class="profile-matches" id="profileMatches">—</span>
+              </div>
+            </div>
+            <div class="profile-score-wrap">
+              <div class="profile-score" id="profileScore">0</div>
+              <div class="profile-score-label">SCOUT SCORE</div>
+            </div>
+          </div>
+
+          <!-- Charts grid -->
+          <div class="charts-grid">
+            <div class="chart-card radar-card">
+              <div class="chart-label">KPI RADAR</div>
+              <div id="radarChart" class="chart-body"></div>
+            </div>
+            <div class="chart-card scatter-card">
+              <div class="chart-label">xG vs GOALS / 90</div>
+              <div id="scatterChart" class="chart-body"></div>
+            </div>
+          </div>
+
+          <!-- Stats row -->
+          <div class="stats-row" id="statsRow"></div>
+
+          <!-- Report section -->
+          <div class="report-section">
+            <div class="report-header">
+              <h3>AI Scouting Report</h3>
+              <button class="btn btn-secondary" id="generateReportBtn">
+                <span>✦</span> Generate Report
+              </button>
+            </div>
+            <div class="report-body" id="reportBody">
+              <span class="report-placeholder">Click "Generate Report" to create an AI-powered scouting analysis for this player.</span>
+            </div>
+          </div>
+
+          <!-- Similar players -->
+          <div class="similar-section">
+            <h3 class="section-title">Similar Players</h3>
+            <div class="similar-grid" id="similarGrid"></div>
+          </div>
+
+          <!-- Chat section -->
+          <div class="chat-section">
+            <h3 class="section-title">Ask the Scout</h3>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-row">
+              <input type="text" class="chat-input" id="chatInput" placeholder="Ask anything about this player..." />
+              <button class="btn btn-primary" id="chatSendBtn">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RANKINGS VIEW -->
+      <div class="view" id="view-rankings">
+        <div class="view-header">
+          <h1 class="view-title">Player Rankings</h1>
+          <p class="view-subtitle">PlayeRank-inspired weighted performance scores by position</p>
+        </div>
+        <div class="rankings-content">
+          <div id="rankingsChart" class="chart-card full-width-chart"></div>
+          <div id="rankingsTable" class="rankings-table-wrap"></div>
+        </div>
+      </div>
+
+      <!-- COMPARE VIEW -->
+      <div class="view" id="view-compare">
+        <div class="view-header">
+          <h1 class="view-title">Player Compare</h1>
+          <p class="view-subtitle">Head-to-head comparison with LLM narrative analysis</p>
+        </div>
+        <div class="compare-selectors">
+          <div class="compare-selector-wrap">
+            <label class="input-label">Player 1</label>
+            <input type="text" class="input" id="compare1Search" placeholder="Search player..." />
+            <div class="compare-list" id="compare1List"></div>
+            <div class="selected-player-badge" id="compare1Badge" style="display:none"></div>
+          </div>
+          <div class="compare-vs">VS</div>
+          <div class="compare-selector-wrap">
+            <label class="input-label">Player 2</label>
+            <input type="text" class="input" id="compare2Search" placeholder="Search player..." />
+            <div class="compare-list" id="compare2List"></div>
+            <div class="selected-player-badge" id="compare2Badge" style="display:none"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary compare-go-btn" id="compareBtn">Compare Players</button>
+        <div class="compare-results" id="compareResults" style="display:none">
+          <div class="compare-radars">
+            <div id="compareRadar1" class="chart-card"></div>
+            <div id="compareRadar2" class="chart-card"></div>
+          </div>
+          <div class="compare-text-card">
+            <h3>Scout Analysis</h3>
+            <div class="compare-text" id="compareText"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYSIS VIEW -->
+      <div class="view" id="view-analysis">
+        <div class="view-header">
+          <h1 class="view-title">Squad Analysis</h1>
+          <p class="view-subtitle">Performance heatmap and scatter analysis across positions</p>
+        </div>
+        <div class="analysis-grid">
+          <div class="chart-card full-width-chart">
+            <div class="chart-label">PERFORMANCE HEATMAP (Top 15)</div>
+            <div id="heatmapChart" class="chart-body"></div>
+          </div>
+          <div class="chart-card full-width-chart">
+            <div class="chart-label">xG vs GOALS / 90 — ALL PLAYERS</div>
+            <div id="fullScatterChart" class="chart-body"></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
